@@ -483,7 +483,7 @@ var import_jsx_runtime = require("react/jsx-runtime");
 var import_react = __toESM(require("react"));
 var import_data_app = require("@openai/data-app");
 const periods = ["\uC804\uCCB4", "1~9\uC6D4", "10\uC6D4\uBD80\uD130"];
-const scopes = ["\uC8FC\uC694 \uD6C4\uBCF4", "\uCD94\uAC00 \uD6C4\uBCF4", "\uC18C\uD45C\uBCF8", "\uC0AC\uD6C4 \uB300\uC870", "\uC124\uC815 \uBE44\uAD50", "\uD3D0\uAE30\xB7\uC800\uC131\uACFC", "\uBAA8\uB450"];
+const scopes = ["\uC804\uCCB4", "\uC8FC\uC694 \uD6C4\uBCF4", "\uCD94\uAC00 \uD6C4\uBCF4", "\uC18C\uD45C\uBCF8", "\uC0AC\uD6C4 \uB300\uC870", "\uC124\uC815 \uBE44\uAD50", "\uD3D0\uAE30\xB7\uC800\uC131\uACFC"];
 const fillModes = ["\uB300\uD45C \uCCB4\uACB0", "\uACF5\uC6A9 /60", "\uACF5\uC6A9 /30", "\uACF5\uC6A9 /10", "\uBCF4\uC870 /60", "\uBCF4\uC870 /30", "\uBCF4\uC870 /10"];
 const metricNames = { trim: "\uC0C1\uC704 5% \uC81C\uC678 \uC190\uC775", net: "\uC81C\uC678 \uC804 \uC21C\uC190\uC775", dd: "\uCD5C\uB300 \uB099\uD3ED", n: "\uB9E4\uB9E4\uC77C" };
 const countFormat = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
@@ -741,7 +741,7 @@ function DashboardContent() {
   const rules = reviewedRows("strategy_rules");
   const exitStats = reviewedRows("exit_stats");
   const candidates = all.filter(
-    (r) => (r.id + " " + r.title).toLowerCase().includes(search.trim().toLowerCase()) && r.period === period && inCondition(r, fill) && (scope === "\uBAA8\uB450" || r.category === scope) && filters.every((f) => passes(r, f))
+    (r) => (r.id + " " + r.title).toLowerCase().includes(search.trim().toLowerCase()) && r.period === period && inCondition(r, fill) && (scope === "\uC804\uCCB4" || r.category === scope) && filters.every((f) => passes(r, f))
   );
   const ranked = [...candidates].sort((a, b) => {
     if (a[metric] == null || b[metric] == null) return Number(a[metric] == null) - Number(b[metric] == null);
