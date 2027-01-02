@@ -32,7 +32,7 @@
 .candidate-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px 0 0; }
 .candidate-choice { display: grid; gap: 5px; min-width: 122px; font-size: .81rem; font-weight: 600; }
 .candidate-choice input, .candidate-choice select, .candidate-reset { min-height: 37px; border: 1px solid var(--border); border-radius: 8px; background: var(--data-card-background); color: inherit; padding: 6px 10px; font: inherit; }
-.candidate-choice select:focus-visible, .candidate-reset:focus-visible { outline: 2px solid var(--chart-1); outline-offset: 2px; }
+.candidate-choice input:focus-visible, .candidate-choice select:focus-visible, .candidate-reset:focus-visible { outline: 2px solid var(--chart-1); outline-offset: 2px; }
 .candidate-reset { cursor: pointer; font-size: .86rem; }
 .candidate-meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 20px; font-size:.8rem; opacity:.77; }
 .candidate-kpis { display:grid; gap:12px; grid-template-columns: repeat(3,minmax(0,1fr)); }
@@ -73,6 +73,10 @@
 .candidate-profit-switch button { background: transparent; color: inherit; font: inherit; font-size: .84rem; font-weight: 600; min-height: 36px; padding: 6px 11px; border: 0; border-radius: 7px; cursor: pointer; }
 .candidate-profit-switch button[aria-pressed="true"] { background: #185b49; color: white; }
 .candidate-profit-switch button:focus-visible { outline: 2px solid var(--chart-1); outline-offset: 2px; }
+.candidate-filters { display:grid; gap:8px; justify-items:start; }
+.candidate-filter-row { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+.candidate-filter-row .candidate-choice input { width:140px; }
+.candidate-filters .candidate-note { margin:0; }
 </style>
 </head>
 <body>
@@ -489,6 +493,76 @@ const count = (v) => v == null ? missing : countFormat.format(v);
 const money = (v) => v == null ? missing : moneyFormat.format(v);
 const signed = (v) => v == null ? missing : v > 0 ? "+" + money(v) : money(v);
 const percent = (v) => v == null ? missing : (v * 100).toFixed(1) + "%";
+const filterFields = [
+  { field: "trim", label: "\uC0C1\uC704 5% \uC81C\uC678", unit: "\uB9CC\uC6D0" },
+  { field: "net", label: "\uC21C\uC190\uC775", unit: "\uB9CC\uC6D0" },
+  { field: "novNet", label: "11\uC6D4 \uC190\uC775", unit: "\uB9CC\uC6D0" },
+  { field: "decNet", label: "12\uC6D4 \uC190\uC775", unit: "\uB9CC\uC6D0" },
+  { field: "n", label: "\uB9E4\uB9E4\uC77C", unit: "\uC77C" },
+  { field: "removed", label: "\uC81C\uC678\uC77C", unit: "\uC77C" },
+  { field: "winRate", label: "\uC2B9\uB960", unit: "%", scale: 100 },
+  { field: "dd", label: "\uCD5C\uB300 \uB099\uD3ED", unit: "\uB9CC\uC6D0" },
+  { field: "recovery", label: "\uBBF8\uD68C\uBCF5\uC77C", unit: "\uC77C" },
+  { field: "positiveAssumptions", label: "\uC5F0\uAC04 \uBE44\uC801\uC790 \uAC00\uC815 \uC218", unit: "\uAC1C" }
+];
+function passes(row, { field, op, value }) {
+  if (value.trim() === "" || !Number.isFinite(Number(value))) return true;
+  const raw = row[field];
+  if (raw == null) return false;
+  const measured = raw * (filterFields.find((f) => f.field === field).scale ?? 1);
+  return op === "min" ? measured >= Number(value) - 1e-9 : measured <= Number(value) + 1e-9;
+}
+function NumberFilters({ filters, setFilters }) {
+  const update = (key, patch) => setFilters((list) => list.map((f) => f.key === key ? { ...f, ...patch } : f));
+  const add = () => setFilters((list) => [
+    ...list,
+    { key: Math.max(0, ...list.map((f) => f.key)) + 1, field: "trim", op: "min", value: "" }
+  ]);
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "candidate-filters", role: "group", "aria-label": "\uC218\uCE58 \uD544\uD130", children: [
+    filters.map((f, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "candidate-filter-row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        Choice,
+        {
+          label: "\uC870\uAC74 " + (i + 1) + " \uD56D\uBAA9",
+          value: f.field,
+          set: (field) => update(f.key, { field, value: "" }),
+          options: filterFields.map((item) => [item.field, item.label])
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "candidate-choice", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+          "\uAC12 (",
+          filterFields.find((item) => item.field === f.field).unit,
+          ")"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          "input",
+          {
+            type: "number",
+            step: "any",
+            inputMode: "decimal",
+            placeholder: "\uC22B\uC790 \uC785\uB825",
+            value: f.value,
+            onChange: (e) => update(f.key, { value: e.target.value })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Choice, { label: "\uC870\uAC74", value: f.op, set: (op) => update(f.key, { op }), options: [["min", "\uC774\uC0C1"], ["max", "\uC774\uD558"]] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        "button",
+        {
+          type: "button",
+          className: "candidate-reset",
+          "aria-label": "\uC870\uAC74 " + (i + 1) + " \uC0AD\uC81C",
+          onClick: () => setFilters((list) => list.filter((item) => item.key !== f.key)),
+          children: "\uC0AD\uC81C"
+        }
+      )
+    ] }, f.key)),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "candidate-reset candidate-filter-add", onClick: add, children: "+ \uC218\uCE58 \uD544\uD130 \uCD94\uAC00" }),
+    filters.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "candidate-note", children: "\uBAA8\uB4E0 \uC870\uAC74\uC744 \uD568\uAED8 \uB9CC\uC871\uD558\uB294 \uC124\uC815\uB9CC \uD45C\uC2DC\uD569\uB2C8\uB2E4. \uC120\uD0DD\uD55C \uAE30\uAC04\xB7\uD6C4\uBCF4 \uC720\uD615\xB7\uCCB4\uACB0 \uAC00\uC815 \uC548\uC5D0\uC11C \uC801\uC6A9\uB418\uBA70, \uAC12\uC774 \uC5C6\uB294(\u2014) \uC124\uC815\uC740 \uBE60\uC9D1\uB2C8\uB2E4." })
+  ] });
+}
 function Amount({ value }) {
   return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: value < 0 ? "amount loss" : value > 0 ? "amount gain" : "amount", children: signed(value) });
 }
@@ -661,12 +735,13 @@ function DashboardContent() {
   const [fill, setFill] = (0, import_react.useState)("\uB300\uD45C \uCCB4\uACB0");
   const [metric, setMetric] = (0, import_react.useState)("trim");
   const [selected, setSelected] = (0, import_react.useState)("W2_3L");
+  const [filters, setFilters] = (0, import_react.useState)([]);
   const all = reviewedRows("strategies");
   const observed = reviewedRows("transactions");
   const rules = reviewedRows("strategy_rules");
   const exitStats = reviewedRows("exit_stats");
   const candidates = all.filter(
-    (r) => (r.id + " " + r.title).toLowerCase().includes(search.trim().toLowerCase()) && r.period === period && inCondition(r, fill) && (scope === "\uBAA8\uB450" || r.category === scope)
+    (r) => (r.id + " " + r.title).toLowerCase().includes(search.trim().toLowerCase()) && r.period === period && inCondition(r, fill) && (scope === "\uBAA8\uB450" || r.category === scope) && filters.every((f) => passes(r, f))
   );
   const ranked = [...candidates].sort((a, b) => {
     if (a[metric] == null || b[metric] == null) return Number(a[metric] == null) - Number(b[metric] == null);
@@ -726,8 +801,10 @@ function DashboardContent() {
         setFill("\uB300\uD45C \uCCB4\uACB0");
         setMetric("trim");
         setSelected("W2_3L");
+        setFilters([]);
       }, children: "\uCD08\uAE30\uD654" })
     ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NumberFilters, { filters, setFilters }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "candidate-meta", children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "2026\uB144 \uBC31\uD14C\uC2A4\uD2B8 \xB7 \uBE44\uC6A9 \uD6C4 \xB7 \uB9CC\uC6D0" }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
